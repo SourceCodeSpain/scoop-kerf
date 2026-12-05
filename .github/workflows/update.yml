@@ -1,0 +1,64 @@
+name: Update and test
+
+# Every few hours, and on demand: point the manifest at Kerf's latest release,
+# then install it with Scoop on Windows and run it.
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/update.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Commit a new version
+        run: |
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "kerf $(node -p 'require("./bucket/kerf.json").version')"
+          git push
+
+  test:
+    needs: update
+    if: ${{ !cancelled() && needs.update.result != 'failure' }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+      - name: Scoop
+        shell: pwsh
+        run: |
+          Invoke-RestMethod get.scoop.sh -OutFile install-scoop.ps1
+          ./install-scoop.ps1 -RunAsAdmin
+          Add-Content $env:GITHUB_PATH "$env:USERPROFILE\scoop\shims"
+      - name: Install from this bucket
+        shell: pwsh
+        run: |
+          scoop bucket add kerf "$env:GITHUB_WORKSPACE"
+          scoop install kerf/kerf
+          $version = (Get-Content bucket/kerf.json | ConvertFrom-Json).version
+          $got = kerf --version
+          if ($got -ne $version) { throw "kerf --version said $got, expected $version" }
+          mkdir site; cd site
+          kerf init
+          kerf build
+          if (-not (Test-Path dist/kerf.css)) { throw "no dist/kerf.css" }
