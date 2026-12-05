@@ -1,12 +1,12 @@
 {
-    "version": "0.7.1",
+    "version": "0.8.0",
     "description": "CSS framework that checks your design system and accessibility as you build",
     "homepage": "https://kerfcss.dev",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/SourceCodeSpain/kerf/releases/download/v0.7.1/kerf-windows-x64.zip",
-            "hash": "0d3f632f93c9439ad9c9f90bc669b9fe5f19a89298dcf9612a0463d1c652d74c"
+            "url": "https://github.com/SourceCodeSpain/kerf/releases/download/v0.8.0/kerf-windows-x64.zip",
+            "hash": "97d0c47428112ef1068cf9ff9ed3cf5040af09150c1886c5b6b110ba06d8c037"
         }
     },
     "bin": "kerf.exe",
