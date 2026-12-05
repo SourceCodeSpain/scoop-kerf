@@ -53,8 +53,12 @@ jobs:
       - name: Install from this bucket
         shell: pwsh
         run: |
-          scoop bucket add kerf "$env:GITHUB_WORKSPACE"
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          # A bucket is a git repository: this checkout, by file URL.
+          scoop bucket add kerf "file:///$($env:GITHUB_WORKSPACE -replace '\\', '/')"
           scoop install kerf/kerf
+          if (-not (Get-Command kerf -ErrorAction SilentlyContinue)) { throw "kerf isn't installed" }
           $version = (Get-Content bucket/kerf.json | ConvertFrom-Json).version
           $got = kerf --version
           if ($got -ne $version) { throw "kerf --version said $got, expected $version" }
