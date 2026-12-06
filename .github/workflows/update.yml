@@ -19,9 +19,13 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
+      # Pushes with the repo's deploy key: main needs a pull request from
+      # everyone else, and only this key and the owner may skip that.
       - uses: actions/checkout@v7
+        with:
+          ssh-key: ${{ secrets.DEPLOY_KEY }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
